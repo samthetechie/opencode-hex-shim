@@ -1,0 +1,14 @@
+[Unit]
+Description=Double-Ctrl system-wide local dictation
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/voice_hotkey.py
+Restart=on-failure
+RestartSec=2
+# If the user manager does not already have DISPLAY set:
+# Environment=DISPLAY=:0
+
+[Install]
+WantedBy=default.target

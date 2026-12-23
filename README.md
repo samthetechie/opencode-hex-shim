@@ -84,6 +84,7 @@ A typical 5 s sentence comes back in roughly 1.5 s with the tablet fast path.
 - Linux desktop with OpenCode desktop that includes Hex dictation (tested 2.6.7).
 - PipeWire (`pw-record`) or ALSA (`arecord`).
 - Python 3 plus `vosk` in a venv if you want the offline fallback.
+- Optional system-wide hotkey: `python3-xlib` (X11 RECORD extension), `xdotool`, and `xclip` only if you use `--copy`.
 - Vosk small English model (optional but recommended fallback):
   `~/.local/share/vosk-models/vosk-model-small-en-us-0.15`
 - A LAN machine running `whisper.cpp` `whisper-server` on OpenAI-compatible `/v1/audio/transcriptions`.
@@ -145,6 +146,49 @@ A typical 5 s sentence comes back in roughly 1.5 s with the tablet fast path.
 
 6. In OpenCode desktop, click the composer mic or press **Ctrl+Shift+M** (macOS: `Cmd+Shift+M`; OpenCode's Hex dictation shortcut). Press/click again or hit Send/Enter to finish. The transcript lands at the cursor.
 
+## Same STT for any app (system-wide double-Ctrl)
+
+The same tablet endpoint and Vosk fallback can also power dictation in **every** app, not just OpenCode desktop. A small X11 global listener watches for a quick double-tap of **Ctrl**:
+
+1. Double-tap Ctrl in any text field → records from the laptop mic.
+2. Speak.
+3. Double-tap Ctrl again → sends the WAV to the same tablet `whisper-server`, then types the transcript at the cursor with `xdotool` (or `wtype` on Wayland).
+
+It reads the same `~/.config/opencode-hex-shim/config.json` (`stt_urls[0]`, `stt_model`, `language`), so changing the backend in one place updates both OpenCode and the system hotkey. If the tablet fails, `dictate.py` falls back to the local Vosk model.
+
+### Install the hotkey
+
+Prerequisites: `python3-xlib` (Xlib + RECORD extension), `xdotool`, and `pw-record` or `arecord`.
+
+```bash
+mkdir -p ~/bin ~/.local/bin
+cp scripts/dictate.py ~/bin/dictate.py
+cp scripts/voice_hotkey.py ~/.local/bin/voice_hotkey.py
+chmod +x ~/bin/dictate.py ~/.local/bin/voice_hotkey.py
+
+cp systemd/voice-hotkey.service.example ~/.config/systemd/user/voice-hotkey.service
+systemctl --user daemon-reload
+systemctl --user enable --now voice-hotkey.service
+```
+
+Useful commands:
+
+```bash
+# One-shot dictation / type into focused window
+~/bin/dictate.py once --seconds 5 --type
+
+# Toggle from a terminal
+~/bin/dictate.py toggle --type
+
+# Check the hotkey service
+systemctl --user status voice-hotkey.service
+journalctl --user -u voice-hotkey.service -f
+```
+
+The listener is tested on X11 (MATE). On Wayland compositors, bind `dictate.py toggle --type` to a compositor shortcut instead and make sure `wtype` (and `wl-copy` for `--copy`) is installed. `--type` uses `xdotool` on X11 with a 3 ms per-character delay.
+
+The hotkey file is named `voice_hotkey.py` here; the public code uses `~`/`$DICTATE_BIN` rather than any machine-specific paths. Override the shared config path with `OPENCODE_HEX_SHIM_CONFIG` if needed.
+
 ## Configuration (`~/.config/opencode-hex-shim/config.json`)
 
 ```json
@@ -204,6 +248,7 @@ All requests require `Authorization: Bearer <token>`. Per-capture endpoints also
 - **Mic appears, but fails with "Hex isn't running"**: the endpoint file may be stale. Restart the shim service.
 - **Slow (~6 s for 11 s audio)**: it fell back to local Vosk; check why the tablet endpoint failed in `journalctl --user -u opencode-hex-shim.service`.
 - **Empty transcript**: the recording was silent/very short or the model heard nothing; the daemon returns `{"transcript": ""}` and OpenCode shows "Hex heard nothing".
+- **System-wide double-Ctrl does nothing**: check `systemctl --user status voice-hotkey.service` and `~/.local/state/dictate/hotkey.log`. It needs an X11 session with the RECORD extension (XWayland may not expose global keys reliably; use a compositor shortcut on Wayland).
 - **OpenCode update breaks dictation**: Hex's internal API may change. Check the OpenCode repo's `packages/desktop/crates/hex-client` for the current protocol.
 
 ## Restore real Hex (on AVX2-capable hardware)
