@@ -1,0 +1,5 @@
+# Local config (keeping only the example tracked)
+config.json
+.venv/
+__pycache__/
+*.pyc

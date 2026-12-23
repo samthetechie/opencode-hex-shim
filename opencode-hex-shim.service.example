@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenCode desktop Hex-compatible local dictation bridge
+PartOf=graphical-session.target
+After=graphical-session.target pipewire.service pipewire-pulse.service
+
+[Service]
+Type=simple
+# Point this at the Python interpreter in a venv that has `vosk` installed.
+ExecStart=/home/CHANGEME/.local/share/dictate-venv/bin/python3 /home/CHANGEME/CODE/opencode-hex-shim/hex_shim.py
+Environment=XDG_RUNTIME_DIR=%t
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

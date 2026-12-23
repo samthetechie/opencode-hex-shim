@@ -1,0 +1,9 @@
+{
+  "stt_urls": ["http://192.0.2.10:8178"],
+  "stt_model": "whisper-1",
+  "language": "en",
+  "local_vosk_model": "~/.local/share/vosk-models/vosk-model-small-en-us-0.15",
+  "preload_vosk": true,
+  "heartbeat_timeout": 10.0,
+  "min_duration": 0.25
+}
