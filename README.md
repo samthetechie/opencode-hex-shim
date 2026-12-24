@@ -169,7 +169,32 @@ OpenCode discovers plugin directories under `~/.config/opencode/plugins/` automa
 
 The plugin runs `~/bin/dictate.py start` / `stop` (override with `DICTATE_BIN`), reads `stt_urls[0]`, `stt_model`, and `language` from `~/.config/opencode-hex-shim/config.json` (`OPENCODE_HEX_SHIM_CONFIG` overrides), and scopes recording state under `$XDG_RUNTIME_DIR`. It inserts via OpenTUI's `renderer.currentFocusedEditor.insertText`, falling back to the client's `tui.appendPrompt` if available. Errors/status appear as TUI toasts; minimal logs go to `~/.local/state/opencode-voice-tui/plugin.log` (no transcript text is logged).
 
-Requirements: the same `~/bin/dictate.py` and `pw-record`/`arecord` as above; `XDG_RUNTIME_DIR` must point at the user runtime directory (defaults to `/run/user/<uid>`).
+Requirements: the TUI plugin and `dictate.py` for your platform; `XDG_RUNTIME_DIR` (or Termux `TMPDIR`) must point at a writable runtime directory.
+
+### Android / Termux
+
+The same TUI plugin works on an Android device inside Termux, using the device microphone:
+
+1. Install Termux:API (the app) and the helper package:
+   ```bash
+   pkg install -y termux-api
+   ```
+   Grant Termux:API microphone permission (and make sure `termux-microphone-record -i` answers).
+2. Use the Termux recorder script as `~/bin/dictate.py`:
+   ```bash
+   mkdir -p ~/bin ~/.config/opencode/plugins/voice-dictate ~/.config/opencode-hex-shim
+   cp scripts/dictate-termux.py ~/bin/dictate.py
+   cp tui/voice-dictate/tui.ts ~/.config/opencode/plugins/voice-dictate/tui.ts
+   chmod +x ~/bin/dictate.py
+   ```
+3. Configure the local Termux Whisper server (or another reachable LAN endpoint):
+   ```json
+   {"stt_urls": ["http://127.0.0.1:8178"], "stt_model": "whisper-1", "language": "en"}
+   ```
+   `dictate-termux.py` records with `termux-microphone-record` (AAC), converts to 16 kHz mono WAV with `ffmpeg`, and posts to the configured Whisper endpoint. If `127.0.0.1:8178` is not running and `~/whisper-server` plus a model (`ggml-base.en*.bin`) exist, it starts a loopback `whisper-server` automatically and retries.
+4. Start the TUI (`opencode`) on the device. Press **`Alt+D`** (external keyboard) or type **`/dictate`** to toggle recording; the transcript is inserted into the TUI prompt.
+
+Tested on tablet, S10, and Pixel Termux (OpenCode 2.6.7, Python 3.14, ffmpeg, `termux-api` 0.60.1). The app’s own Android mic button continues to use its native on-device engine (Marmalade / sherpa), independent of this TUI path.
 
 ## Same STT for any app (system-wide double-Ctrl)
 

@@ -6,7 +6,17 @@ import { Plugin } from "@opencode/plugin/tui"
 
 const HOME = homedir()
 const UID = typeof process.getuid === "function" ? process.getuid() : 1000
-const RUNTIME_DIR = process.env.XDG_RUNTIME_DIR || `/run/user/${UID}`
+const IS_TERMUX = Boolean(
+  (process.env.PREFIX || "").includes("com.termux") ||
+    process.env.TERMUX_VERSION ||
+    existsSync("/data/data/com.termux/files/usr"),
+)
+const RUNTIME_DIR =
+  process.env.DICTATE_RUNTIME_DIR ||
+  process.env.XDG_RUNTIME_DIR ||
+  (IS_TERMUX
+    ? process.env.TMPDIR || join(process.env.PREFIX || "/data/data/com.termux/files/usr", "tmp")
+    : `/run/user/${UID}`)
 const DICTATE = process.env.DICTATE_BIN || join(HOME, "bin/dictate.py")
 const CONFIG = process.env.OPENCODE_HEX_SHIM_CONFIG || join(HOME, ".config/opencode-hex-shim/config.json")
 const STATE_DIR = join(process.env.XDG_STATE_HOME || join(HOME, ".local/state"), "opencode-voice-tui")
@@ -51,6 +61,7 @@ function runDictate(args: string[], timeout: number): Promise<{ code: number | s
 function recordingActive(): boolean {
   try {
     const state = JSON.parse(readFileSync(join(RUNTIME_DIR, `dictate-${UID}`, "state.json"), "utf8"))
+    if (state.engine === "termux") return true
     const pid = Number(state.pid)
     if (!Number.isInteger(pid) || pid <= 0) return false
     try {
