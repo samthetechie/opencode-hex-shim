@@ -165,7 +165,7 @@ export default Plugin.define({
         {
           id: "voice.dictate",
           title: "Dictate",
-          description: "Record from the laptop mic and transcribe via tablet Whisper",
+          description: "Record from the microphone and transcribe via the configured Whisper endpoint",
           group: "Voice",
           bind: "alt+d",
           palette: true,

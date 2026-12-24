@@ -252,7 +252,7 @@ def deliver(text, do_type=False, do_copy=False):
         if os.environ.get("WAYLAND_DISPLAY") and shutil.which("wtype"):
             subprocess.run(["wtype", "--", text]); typed = True
         elif os.environ.get("DISPLAY") and shutil.which("xdotool"):
-            subprocess.run(["xdotool", "type", "--clearmodifiers", "--delay", "3",
+            subprocess.run(["xdotool", "type", "--clearmodifiers", "--delay", "12",
                             "--", text]); typed = True
         elif shutil.which("ydotool"):
             subprocess.run(["ydotool", "type", "--", text]); typed = True

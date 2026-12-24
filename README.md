@@ -194,7 +194,7 @@ The same TUI plugin works on an Android device inside Termux, using the device m
    `dictate-termux.py` records with `termux-microphone-record` (AAC), converts to 16 kHz mono WAV with `ffmpeg`, and posts to the configured Whisper endpoint. If `127.0.0.1:8178` is not running and `~/whisper-server` plus a model (`ggml-base.en*.bin`) exist, it starts a loopback `whisper-server` automatically and retries.
 4. Start the TUI (`opencode`) on the device. Press **`Alt+D`** (external keyboard) or type **`/dictate`** to toggle recording; the transcript is inserted into the TUI prompt.
 
-Tested on tablet, S10, and Pixel Termux (OpenCode 2.6.7, Python 3.14, ffmpeg, `termux-api` 0.60.1). The app’s own Android mic button continues to use its native on-device engine (Marmalade / sherpa), independent of this TUI path.
+Tested on the tablet, S10, and Pixel Termux (OpenCode 2.6.7, Python 3.14, ffmpeg, `termux-api` 0.60.1). The app’s own Android mic button continues to use its native on-device engine (Marmalade / sherpa), independent of this TUI path. After you stop recording, the toast changes from `Transcribing…` to `Dictated (N chars)` once the text is inserted; restart the TUI after updating `tui.ts` so it loads the new plugin.
 
 ## Same STT for any app (system-wide double-Ctrl)
 
@@ -235,7 +235,7 @@ systemctl --user status voice-hotkey.service
 journalctl --user -u voice-hotkey.service -f
 ```
 
-The listener is tested on X11 (MATE). On Wayland compositors, bind `dictate.py toggle --type` to a compositor shortcut instead and make sure `wtype` (and `wl-copy` for `--copy`) is installed. `--type` uses `xdotool` on X11 with a 3 ms per-character delay.
+The listener is tested on X11 (MATE). On Wayland compositors, bind `dictate.py toggle --type` to a compositor shortcut instead and make sure `wtype` (and `wl-copy` for `--copy`) is installed. `--type` uses `xdotool` on X11 with a 12 ms per-character delay (slower typing avoids dropped characters on slower desktops).
 
 The hotkey file is named `voice_hotkey.py` here; the public code uses `~`/`$DICTATE_BIN` rather than any machine-specific paths. Override the shared config path with `OPENCODE_HEX_SHIM_CONFIG` if needed.
 
@@ -294,6 +294,10 @@ All requests require `Authorization: Bearer <token>`. Per-capture endpoints also
 
 ## Troubleshooting
 
+- **TUI dictation**: check `~/.local/state/opencode-voice-tui/plugin.log` for start/stop/insert results (no transcript text is logged). If the prompt isn't focused, the plugin shows a warning toast with the transcript instead of inserting. Restart existing TUI sessions after changing `tui.ts`.
+- **Android TUI `Could not start recording`**: install the Termux:API app and `pkg install termux-api`, grant the Termux:API microphone permission, and confirm `termux-microphone-record -i` answers. Ensure `ffmpeg` is installed for the AAC→16 kHz WAV conversion.
+- **Android app mic (Marmalade/sherpa) cuts off or fails**: the app button uses Android's `SpeechRecognizer` service, not the shim. On memory-tight Samsung devices, Samsung Freecess can freeze the recognizer mid-dictation and an idle local `llama-server` can hold several GB of RAM and push the speech model into swap. Free RAM, whitelist the speech service from Freecess/device-idle, and keep only the lightweight `whisper-server` warm.
+- **`Dictation isn't available for your language yet` on Android**: force-stopping the speech app can reset Android's default `voice_recognition_service` (Secure setting) to Google TTS, which doesn't support dictation. Reselect/reopen the on-device recognizer (e.g. Marmalade) rather than force-stopping it.
 - **No mic shown / Ctrl+Shift+M does nothing**: confirm `~/.local/share/hex/local-api.json` exists and the daemon log says `listening`. Restart OpenCode desktop once after enabling the service; it watches `~/.local/share/hex` but a fresh start is the simplest check.
 - **Mic appears, but fails with "Hex isn't running"**: the endpoint file may be stale. Restart the shim service.
 - **Slow (~6 s for 11 s audio)**: it fell back to local Vosk; check why the tablet endpoint failed in `journalctl --user -u opencode-hex-shim.service`.
