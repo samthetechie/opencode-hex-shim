@@ -146,6 +146,31 @@ A typical 5 s sentence comes back in roughly 1.5 s with the tablet fast path.
 
 6. In OpenCode desktop, click the composer mic or press **Ctrl+Shift+M** (macOS: `Cmd+Shift+M`; OpenCode's Hex dictation shortcut). Press/click again or hit Send/Enter to finish. The transcript lands at the cursor.
 
+## OpenCode TUI plugin (`Alt+D` / `/dictate`)
+
+The terminal UI has no built-in microphone capture. A small TUI plugin fills that gap: it toggles the same `dictate.py`, uses the same shared shim config (tablet Whisper with local Vosk fallback), and inserts the transcript directly into the focused TUI prompt — no `xdotool` or terminal-focus tricks needed.
+
+Tested on OpenCode TUI **2.6.7** with a real laptop microphone, tablet Whisper, and direct prompt insertion.
+
+### Install
+
+```bash
+mkdir -p ~/.config/opencode/plugins/voice-dictate
+cp tui/voice-dictate/tui.ts ~/.config/opencode/plugins/voice-dictate/tui.ts
+```
+
+OpenCode discovers plugin directories under `~/.config/opencode/plugins/` automatically. Restart existing TUI sessions to load it; new TUI sessions pick it up at startup.
+
+### Use
+
+- **`Alt+D`** — start recording; press again to stop and insert the transcript at the prompt cursor.
+- **`/dictate`** (or `/voice`) — same toggle from the prompt.
+- **Command palette → “Dictate”** — same command.
+
+The plugin runs `~/bin/dictate.py start` / `stop` (override with `DICTATE_BIN`), reads `stt_urls[0]`, `stt_model`, and `language` from `~/.config/opencode-hex-shim/config.json` (`OPENCODE_HEX_SHIM_CONFIG` overrides), and scopes recording state under `$XDG_RUNTIME_DIR`. It inserts via OpenTUI's `renderer.currentFocusedEditor.insertText`, falling back to the client's `tui.appendPrompt` if available. Errors/status appear as TUI toasts; minimal logs go to `~/.local/state/opencode-voice-tui/plugin.log` (no transcript text is logged).
+
+Requirements: the same `~/bin/dictate.py` and `pw-record`/`arecord` as above; `XDG_RUNTIME_DIR` must point at the user runtime directory (defaults to `/run/user/<uid>`).
+
 ## Same STT for any app (system-wide double-Ctrl)
 
 The same tablet endpoint and Vosk fallback can also power dictation in **every** app, not just OpenCode desktop. A small X11 global listener watches for a quick double-tap of **Ctrl**:
