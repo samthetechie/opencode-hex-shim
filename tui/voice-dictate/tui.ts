@@ -140,6 +140,11 @@ export default Plugin.define({
         const via = insertIntoPrompt(context, text)
         if (via) {
           log(`inserted chars=${text.length} via=${via}`)
+          context.ui.toast.show({
+            message: `Dictated (${text.length} chars)`,
+            variant: "success",
+            duration: 1500,
+          })
           return
         }
         log("no focused editor for transcript")
